@@ -494,7 +494,7 @@ fn state_label_text(state: AgentState, seen: bool) -> &'static str {
     }
 }
 
-fn tab_aggregate_state(
+pub(crate) fn tab_aggregate_state(
     tab: &crate::workspace::Tab,
     terminals: &std::collections::HashMap<
         crate::terminal::TerminalId,

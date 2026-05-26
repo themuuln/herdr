@@ -25,6 +25,18 @@ pub enum AgentPanelScopeConfig {
     All,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum TabStatusScope {
+    /// No status dots on tab labels.
+    #[default]
+    Off,
+    /// Show only for states that need attention: blocked and done (unseen).
+    Attention,
+    /// Show for all agent states (blocked, working, done, idle).
+    All,
+}
+
 impl AgentPanelScopeConfig {
     pub fn as_str(self) -> &'static str {
         match self {
@@ -269,6 +281,8 @@ pub struct UiConfig {
     pub prompt_new_tab_name: bool,
     /// Show agent labels in split pane borders when no manual pane label is set. Default: false.
     pub show_agent_labels_on_pane_borders: bool,
+    /// Show agent state status dots on tab labels in the tab bar. Default: off.
+    pub show_tab_status: TabStatusScope,
     /// Agent sidebar scope. Saved values are "current" or "all". Default: "all".
     pub agent_panel_scope: AgentPanelScopeConfig,
     /// Accent color for highlights, borders, and navigation UI.
@@ -423,6 +437,7 @@ impl Default for UiConfig {
             confirm_close: true,
             prompt_new_tab_name: true,
             show_agent_labels_on_pane_borders: false,
+            show_tab_status: TabStatusScope::Off,
             agent_panel_scope: AgentPanelScopeConfig::All,
             accent: "cyan".into(),
             toast: ToastConfig::default(),

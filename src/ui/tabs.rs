@@ -1,12 +1,20 @@
 use ratatui::{
     layout::Rect,
     style::{Modifier, Style},
+    text::{Line, Span},
     widgets::Paragraph,
     Frame,
 };
 
-use super::widgets::panel_contrast_fg;
-use crate::app::AppState;
+use super::{
+    status::state_dot,
+    widgets::panel_contrast_fg,
+};
+use crate::{
+    app::{actions::tab_aggregate_state, AppState},
+    detect::AgentState,
+};
+use crate::config::TabStatusScope;
 
 const MIN_TAB_WIDTH: u16 = 8;
 const NEW_TAB_WIDTH: u16 = 3;
@@ -325,8 +333,31 @@ pub(super) fn render_tab_bar(app: &AppState, frame: &mut Frame, area: Rect) {
         };
         let width = rect.width as usize;
         let name = tab.display_name();
-        let text = format!(" {:width$}", name, width = width.saturating_sub(1));
-        frame.render_widget(Paragraph::new(text).style(style), rect);
+
+        let mut spans: Vec<Span> = Vec::new();
+        spans.push(Span::styled(" ", style));
+
+        if app.show_tab_status != TabStatusScope::Off {
+            let (state, seen) = tab_aggregate_state(tab, &app.terminals);
+            let show_dot = match app.show_tab_status {
+                TabStatusScope::All => true,
+                TabStatusScope::Attention => {
+                    matches!((state, seen), (AgentState::Blocked, _) | (AgentState::Idle, false))
+                }
+                TabStatusScope::Off => false,
+            };
+            if show_dot {
+                let (dot_char, dot_style) = state_dot(state, seen, p);
+                spans.push(Span::styled(dot_char, dot_style));
+                spans.push(Span::styled(" ", style));
+            }
+        }
+
+        let remaining = width.saturating_sub(spans.len());
+        let padded_name = format!("{:remaining$}", name, remaining = remaining);
+        spans.push(Span::styled(padded_name, style));
+
+        frame.render_widget(Paragraph::new(Line::from(spans)), rect);
     }
 
     if let Some(crate::app::state::DragState {
